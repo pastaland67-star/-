@@ -31,19 +31,42 @@ public class SkyColor {
         if (world.provider.getDimension() != 0) return;
 
         if (Settings.on("sky") || Settings.on("skyMix")) {
-            if (world.provider.getSkyRenderer() == null) world.provider.setSkyRenderer(sky);
+            if (world.provider.getSkyRenderer() != sky) world.provider.setSkyRenderer(sky);
         } else if (world.provider.getSkyRenderer() == sky) {
             world.provider.setSkyRenderer(null);
         }
     }
 
+    // Цвет тумана: он же цвет фона. При прорисовке меньше 4 чанков игра вообще не рисует небо,
+    // поэтому своё небо должно красить и фон.
     @SubscribeEvent
     public void onFogColor(EntityViewRenderEvent.FogColors event) {
-        if (!Settings.on("fog") || event.getState().getMaterial().isLiquid()) return;
-        int c = Settings.color("fogColor");
+        if (event.getState().getMaterial().isLiquid()) return;
+        int c;
+        if (Settings.on("fog")) {
+            c = Settings.color("fogColor");
+        } else {
+            WorldClient world = Minecraft.getMinecraft().world;
+            if (world == null || world.provider.getDimension() != 0) return;
+            if (!Settings.on("sky") && !Settings.on("skyMix")) return;
+            c = horizonColor();
+        }
         event.setRed(Settings.red(c));
         event.setGreen(Settings.green(c));
         event.setBlue(Settings.blue(c));
+    }
+
+    private static int horizonColor() {
+        int first = Settings.color("skyColor");
+        if (!Settings.on("skyMix")) return first;
+        int second = Settings.color("skyColor2");
+        if (Settings.get("skyMixMode") == 1) return second;
+        double time = (System.currentTimeMillis() % 1000000L) / 1000.0 * Settings.get("skyMixSpeed") * 0.5;
+        double k = Settings.get("skyMixMode") == 0 ? (Math.sin(time) + 1) / 2 : 0.5;
+        int r = (int) (blend((first >> 16) & 255, (second >> 16) & 255, k));
+        int g = (int) (blend((first >> 8) & 255, (second >> 8) & 255, k));
+        int b = (int) (blend(first & 255, second & 255, k));
+        return (r << 16) | (g << 8) | b;
     }
 
     // Небо - шар вокруг камеры, у каждой точки свой цвет

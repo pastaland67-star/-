@@ -98,10 +98,6 @@ public class TeamMainMenu extends GuiScreen {
             ux += fontRenderer.getStringWidth(letter);
         }
 
-        // Номер фона между стрелками
-        drawCenteredString(fontRenderer, "< > фон " + (Math.floorMod(Settings.get("background"), SIZES.length) + 1) + "/" + SIZES.length,
-                this.width / 2, this.height / 2 + 58, 0xFFFFFF);
-
         drawString(fontRenderer, "Team Visuals 5.0", 4, this.height - 12, 0xFFFFFF);
         String welcome = "Welcome " + mc.getSession().getUsername();
         drawString(fontRenderer, welcome, this.width - fontRenderer.getStringWidth(welcome) - 4, this.height - 12, 0xFFFFFF);

@@ -291,7 +291,7 @@ public class VisualsMenu extends GuiScreen {
 
     // ------------------------------------------------------------------ размеры
 
-    private static final int W = 430, H = 262, SIDE = 104, PAD = 8, HEAD = 34, CARD_HEAD = 28, OPT = 15, GAP = 6, SCROLL = 10;
+    private static final int W = 430, H = 262, SIDE = 104, PAD = 8, HEAD = 34, OPT = 15, GAP = 6, SCROLL = 10;
 
     private static final Set<String> expanded = new HashSet<>();
     private static int tab = 0;
@@ -373,7 +373,7 @@ public class VisualsMenu extends GuiScreen {
         int[] heights = new int[2];
         for (Module module : modules()) {
             int column = heights[0] <= heights[1] ? 0 : 1;
-            int h = CARD_HEAD + (expanded.contains(module.name) ? module.options.length * OPT + 4 : 0);
+            int h = headHeight(module) + (expanded.contains(module.name) ? module.options.length * OPT + 4 : 0);
             cards.add(new Card(module, column, heights[column], h));
             heights[column] += h + GAP;
         }
@@ -387,10 +387,22 @@ public class VisualsMenu extends GuiScreen {
         return Math.max(0, Math.max(heights[0], heights[1]) - GAP - viewH());
     }
 
+    // Один пиксель меню всегда равен целому числу пикселей экрана, иначе буквы "ломаются"
     private float scale() {
-        float fit = Math.min((this.width - 8f) / W, (this.height - 60f) / H);
-        return (fit >= 1 ? 1f : fit) * Settings.get("menuScale") / 100f;
+        int factor = new ScaledResolution(this.mc).getScaleFactor();
+        int fit = Math.min(this.mc.displayWidth / (W + 8), this.mc.displayHeight / (H + 30));
+        int pixels = Math.max(1, Math.round(Math.max(1, fit) * Settings.get("menuScale") / 100f));
+        return pixels / (float) factor;
     }
+
+    private static boolean light() { return Theme.current().name.equals("Light"); }
+
+    private List<String> descLines(Module module) {
+        return this.fontRenderer.listFormattedStringToWidth(module.desc, cardWidth() - 14);
+    }
+
+    /** Высота шапки карточки зависит от того, во сколько строк влезло описание. */
+    private int headHeight(Module module) { return 23 + Math.max(1, descLines(module).size()) * 9; }
 
     private int left() { return (int) ((this.width / scale() - W) / 2) + Settings.get("menuPosX"); }
 
@@ -400,7 +412,7 @@ public class VisualsMenu extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawRect(0, 0, this.width, this.height, 0x40000000);
+        drawRect(0, 0, this.width, this.height, 0x90000000);
         float scale = scale();
         int mx = (int) (mouseX / scale), my = (int) (mouseY / scale);
 
@@ -426,14 +438,15 @@ public class VisualsMenu extends GuiScreen {
                 (top - 17) / 1.5f, accent);
         GlStateManager.popMatrix();
 
-        // Стеклянная панель
+        // Панель почти непрозрачная, чтобы мир и плашки HUD не мешали читать
+        int solid = 225 + alpha / 10;
         if (glass) {
-            Draw.glass(left, top, W, H, 10, theme.panel, (int) (alpha * 0.62f), Settings.on("lgBorder"));
+            Draw.glass(left, top, W, H, 10, theme.panel, solid, Settings.on("lgBorder"));
             if (Settings.on("lgSheen")) Draw.sheen(left, top, W, H, factor, this.mc.displayHeight);
         } else {
-            Draw.roundRect(left, top, W, H, 10, (alpha << 24) | theme.panel);
+            Draw.roundRect(left, top, W, H, 10, (solid << 24) | theme.panel);
         }
-        Draw.roundRectGradient(left + 1, top + 1, SIDE - 1, H - 2, 9, 0x26000000, 0x40000000);
+        Draw.roundRectGradient(left + 1, top + 1, SIDE - 1, H - 2, 9, light() ? 0x10000000 : 0x26000000, light() ? 0x18000000 : 0x40000000);
         Draw.roundRect(left + SIDE, top + 10, 1, H - 20, 0.5f, 0x22FFFFFF);
 
         // Шапка слева: логотип и название
@@ -442,8 +455,8 @@ public class VisualsMenu extends GuiScreen {
         GlStateManager.enableBlend();
         drawScaledCustomSizeModalRect(left + 9, top + 8, 0, 0, 30, 30, 16, 16, 30, 30);
         GlStateManager.disableBlend();
-        text("\u00a7lTeamClient", left + 29, top + 9, 0xFFFFFF);
-        text("5.0", left + 29, top + 19, 0x808890);
+        text("\u00a7lTeamClient", left + 29, top + 9, light() ? 0x101018 : 0xFFFFFF);
+        text("5.0", left + 29, top + 19, theme.text);
 
         // Разделы
         String group = "";
@@ -452,7 +465,7 @@ public class VisualsMenu extends GuiScreen {
             if (!TABS[i].group.equals(group)) {
                 group = TABS[i].group;
                 y += 4;
-                text(group, left + 12, y, 0x6A7280);
+                text(group, left + 12, y, light() ? 0x505868 : 0x9AA4B8);
                 y += 12;
             }
             boolean active = i == tab && !searching();
@@ -462,7 +475,7 @@ public class VisualsMenu extends GuiScreen {
             int icon = active ? (0xFF000000 | accent) : 0x60FFFFFF;
             Draw.roundRect(left + 11, y + 4, 8, 8, 2.5f, icon);
             Draw.roundRect(left + 13.5f, y + 6.5f, 3, 3, 1.5f, active ? 0xFF101018 : 0x90101018);
-            text(TABS[i].name, left + 25, y + 4, active ? 0xFFFFFF : theme.text);
+            text(TABS[i].name, left + 25, y + 4, active && !light() ? 0xFFFFFF : theme.text);
             y += 17;
         }
 
@@ -470,8 +483,7 @@ public class VisualsMenu extends GuiScreen {
         String user = this.mc.getSession().getUsername();
         Draw.roundRect(left + 6, top + H - 26, SIDE - 12, 20, 6, 0x38000000);
         Draw.roundRect(left + 11, top + H - 22, 12, 12, 4, 0xFF000000 | accent);
-        text(user.length() > 10 ? user.substring(0, 10) : user, left + 28, top + H - 22, 0xFFFFFF);
-        small("NEW UPD BY KRIFER", left + 28, top + H - 12, 0x808890);
+        text(user.length() > 10 ? user.substring(0, 10) : user, left + 28, top + H - 19, light() ? 0x101018 : 0xFFFFFF);
 
         // Поиск
         int cx = contentX(), cw = cardWidth();
@@ -481,7 +493,7 @@ public class VisualsMenu extends GuiScreen {
         Draw.roundRect(cx + 8.5f, top + 14.5f, 4, 4, 2, 0xFF1A1E28);
         Draw.roundRect(cx + 12, top + 18, 4, 1.5f, 0.7f, 0xFF808890);
         String shown = search.isEmpty() ? "Search ..." : search + ((System.currentTimeMillis() / 500) % 2 == 0 && searchFocused ? "_" : "");
-        text(shown, cx + 21, top + 14, search.isEmpty() ? 0x6A7280 : 0xFFFFFF);
+        text(shown, cx + 21, top + 14, search.isEmpty() ? 0xC0C8D8 : 0xFFFFFF);
 
         // Карточки с обрезкой по области просмотра
         int si = scrollIndex();
@@ -515,10 +527,9 @@ public class VisualsMenu extends GuiScreen {
             int iy = top + H - PAD - 18;
             Draw.roundRect(cx, iy, contentW(), 17, 6, inputFocused ? 0x58000000 | accent : 0x40000000);
             String label = TABS[tab].kind == KIND_CONFIGS ? "Name: " : "Nick: ";
-            text(label, cx + 7, iy + 5, 0x808890);
+            text(label, cx + 7, iy + 5, 0xC0C8D8);
             String value = input + ((System.currentTimeMillis() / 500) % 2 == 0 && inputFocused ? "_" : "");
-            text(value.isEmpty() ? "..." : value, cx + 7 + this.fontRenderer.getStringWidth(label), iy + 5, input.isEmpty() ? 0x6A7280 : 0xFFFFFF);
-            small("Enter - сохранить", cx + contentW() - 74, iy + 6, 0x6A7280);
+            text(value.isEmpty() ? "..." : value, cx + 7 + this.fontRenderer.getStringWidth(label), iy + 5, input.isEmpty() ? 0xC0C8D8 : 0xFFFFFF);
         }
         GlStateManager.popMatrix();
         drawInfo();
@@ -531,29 +542,31 @@ public class VisualsMenu extends GuiScreen {
 
     private void drawCard(Card card, int x, int y, int w, int mx, int my, int accent, Theme theme, boolean glass) {
         Module module = card.module;
+        int head = headHeight(module);
         boolean open = expanded.contains(module.name);
         boolean action = isAction(module);
         boolean on = module.key != null && !action && Settings.get(module.key) != 0;
-        boolean hovered = mx >= x && mx < x + w && my >= y && my < y + CARD_HEAD;
+        boolean hovered = mx >= x && mx < x + w && my >= y && my < y + head;
 
         Draw.roundRect(x - 0.6f, y - 0.6f, w + 1.2f, card.h + 1.2f, 7, on ? (0x40000000 | accent) : 0x16FFFFFF);
-        Draw.roundRectGradient(x, y, w, card.h, 6, (glass ? 0x58 : 0xD8) << 24 | (hovered ? theme.hover : theme.row),
-                (glass ? 0x40 : 0xD8) << 24 | theme.row);
+        Draw.roundRectGradient(x, y, w, card.h, 6, 0xF4 << 24 | (hovered ? theme.hover : theme.row),
+                0xF4 << 24 | theme.row);
 
         // Название и описание
-        int titleColor = on ? (0xFF000000 | accent) : 0xFFE8EAF2;
+        int titleColor = on && !light() ? (0xFF000000 | accent) : (light() ? 0xFF101018 : 0xFFFFFFFF);
         text("\u00a7l" + module.name, x + 8, y + 6, titleColor);
-        small(module.desc, x + 8, y + 17, 0x8A92A0);
+        List<String> desc = descLines(module);
+        for (int i = 0; i < desc.size(); i++) text(desc.get(i), x + 8, y + 21 + i * 9, light() ? 0x303040 : 0xD0D6E4);
 
         int rightEdge = x + w - 10;
         if (module.swatchTheme >= 0) {
             Theme t = Theme.ALL[module.swatchTheme];
             Draw.roundRect(rightEdge - 18, y + 8, 18, 12, 4, 0xFF000000 | t.panel);
             Draw.roundRect(rightEdge - 8, y + 10, 8, 8, 3, 0xFF000000 | Settings.COLORS[t.accent]);
-            hits.add(new Hit(x, y, w, CARD_HEAD, HIT_MODULE, module, null));
+            hits.add(new Hit(x, y, w, head, HIT_MODULE, module, null));
         } else if (module.key == null) {
             text(open ? "v" : ">", rightEdge - 4, y + 10, theme.text);
-            hits.add(new Hit(x, y, w, CARD_HEAD, HIT_ARROW, module, null));
+            hits.add(new Hit(x, y, w, head, HIT_ARROW, module, null));
         } else {
             if (action) {
                 text(">", rightEdge - 4, y + 10, 0xFF000000 | accent);
@@ -564,20 +577,20 @@ public class VisualsMenu extends GuiScreen {
                 Draw.roundRect(rightEdge - 6, y + 11, 6, 6, 3, 0x50FFFFFF);
             }
             if (module.options.length > 0) {
-                text(open ? "v" : ">", rightEdge - 22, y + 10, 0x808890);
-                hits.add(new Hit(x + w - 34, y, 16, CARD_HEAD, HIT_ARROW, module, null));
-                hits.add(new Hit(x, y, w - 34, CARD_HEAD, HIT_MODULE, module, null));
-                hits.add(new Hit(x + w - 18, y, 18, CARD_HEAD, HIT_MODULE, module, null));
+                text(open ? "v" : ">", rightEdge - 22, y + 10, light() ? 0x303040 : 0xD0D6E4);
+                hits.add(new Hit(x + w - 34, y, 16, head, HIT_ARROW, module, null));
+                hits.add(new Hit(x, y, w - 34, head, HIT_MODULE, module, null));
+                hits.add(new Hit(x + w - 18, y, 18, head, HIT_MODULE, module, null));
             } else {
-                hits.add(new Hit(x, y, w, CARD_HEAD, HIT_MODULE, module, null));
+                hits.add(new Hit(x, y, w, head, HIT_MODULE, module, null));
             }
         }
         if (!open) return;
 
-        Draw.roundRect(x + 7, y + CARD_HEAD - 2, w - 14, 1, 0.5f, 0x20FFFFFF);
+        Draw.roundRect(x + 7, y + head - 2, w - 14, 1, 0.5f, 0x20FFFFFF);
         for (int i = 0; i < module.options.length; i++) {
             Option option = module.options[i];
-            int oy = y + CARD_HEAD + 2 + i * OPT;
+            int oy = y + head + 2 + i * OPT;
             text(option.label, x + 10, oy + 3, theme.text);
             if (option.color) {
                 Draw.roundRect(x + w - 22, oy + 2, 13, 10, 4, 0xFF000000 | Settings.color(option.key));
@@ -627,15 +640,6 @@ public class VisualsMenu extends GuiScreen {
 
     private void text(String s, int x, int y, int color) {
         this.fontRenderer.drawString(s, x, y, color | 0xFF000000, false);
-    }
-
-    /** Мелкий текст для описаний. */
-    private void small(String s, float x, float y, int color) {
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x, y, 0);
-        GlStateManager.scale(0.75f, 0.75f, 1.0f);
-        this.fontRenderer.drawString(s, 0, 0, color | 0xFF000000, false);
-        GlStateManager.popMatrix();
     }
 
     // ------------------------------------------------------------------ управление
