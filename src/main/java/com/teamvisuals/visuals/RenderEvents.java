@@ -78,7 +78,7 @@ public class RenderEvents {
             {"Crosshair", "crosshair"}, {"Item Position", "handCustom"}, {"Swing Anim", "swingAnim"}, {"Custom Sky", "sky"}, {"Sky Mix", "skyMix"},
             {"Custom Fog", "fog"}, {"FullBright", "fullBright"}, {"NoRender", "noRender"}, {"Target HUD", "targetHud"},
             {"Potion HUD", "potions"}, {"Armor HUD", "armor"}, {"Hotbar", "hotbar"}, {"Scoreboard", "scoreboard"}, {"Take All", "takeAll"},
-            {"Halo", "halo"}, {"Orbiting Orbs", "orbs"}, {"Aura Ring", "auraRing"}, {"Head Item", "headItem"}, {"Tail", "tail"}, {"Back Item", "backItem"},
+            {"Halo", "halo"}, {"Orbiting Orbs", "orbs"}, {"Aura Ring", "auraRing"}, {"Head Item", "headItem"}, 
             {"Two Hands", "twoHands"}, {"Hand Glow", "handGlow"}, {"Pets", "pets"}, {"Sky Particles", "skyParts"}, {"Crystals", "crystals"}, {"Lyrics", "lyrics"}, {"Optimization", "optimize"}
     };
 
