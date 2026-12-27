@@ -23,6 +23,7 @@ public class VisualsMod {
         MinecraftForge.EVENT_BUS.register(new BlockOutline());
         MinecraftForge.EVENT_BUS.register(new Crosshair());
         MinecraftForge.EVENT_BUS.register(new SkyColor());
+        MinecraftForge.EVENT_BUS.register(new CustomSounds());
         MinecraftForge.EVENT_BUS.register(new ClientPanel());
         MinecraftForge.EVENT_BUS.register(new HandView());
         MinecraftForge.EVENT_BUS.register(new ChatEditor());

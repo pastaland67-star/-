@@ -1,0 +1,37 @@
+{
+  "totem": {
+    "sounds": [
+      "visuals:totem"
+    ]
+  },
+  "crit": {
+    "sounds": [
+      "visuals:crit"
+    ]
+  },
+  "death": {
+    "sounds": [
+      "visuals:death"
+    ]
+  },
+  "gulp": {
+    "sounds": [
+      "visuals:gulp"
+    ]
+  },
+  "drinkdone": {
+    "sounds": [
+      "visuals:drinkdone"
+    ]
+  },
+  "splash": {
+    "sounds": [
+      "visuals:splash"
+    ]
+  },
+  "pearl": {
+    "sounds": [
+      "visuals:pearl"
+    ]
+  }
+}
