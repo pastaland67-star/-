@@ -33,5 +33,20 @@
     "sounds": [
       "visuals:pearl"
     ]
+  },
+  "pick": {
+    "sounds": [
+      "visuals:pick"
+    ]
+  },
+  "click": {
+    "sounds": [
+      "visuals:click"
+    ]
+  },
+  "xp": {
+    "sounds": [
+      "visuals:xp"
+    ]
   }
 }
